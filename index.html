@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f3825" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GREEN CARD" />
+  <title>GREEN CARD — ゴルフスコア管理アプリ</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand" id="brand-home" role="button" tabindex="0" title="セットアップ画面へ">
+          <div class="brand-emblem" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M6 21V4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M6 4.5L17.5 8.5L6 12.5V4.5Z" fill="#D4AF37" stroke="#D4AF37" stroke-width="1.2" stroke-linejoin="round"/>
+              <ellipse cx="12" cy="20.5" rx="8.5" ry="2" stroke="currentColor" stroke-width="1.4" opacity="0.55"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">GREEN CARD</span>
+            <span class="brand-subtitle" id="header-course-summary">ゴルフスコア管理</span>
+          </div>
+          <span id="offline-badge" class="offline-badge" hidden title="圏外でも動作・端末に自動保存中">オフライン動作中</span>
+        </div>
+
+        <nav class="main-nav" aria-label="メインメニュー">
+          <button type="button" class="nav-tab is-active" data-view="setup" id="nav-setup">
+            <span class="nav-icon">⚙</span>
+            <span>セットアップ</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="scoring" id="nav-scoring">
+            <span class="nav-icon">⛳</span>
+            <span>スコア入力</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="scorecard" id="nav-scorecard">
+            <span class="nav-icon">📋</span>
+            <span>スコアカード</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="main-content">
+
+      <!-- PWA Install Banner (Shown automatically on Pixel/Android Chrome when installable) -->
+      <div id="pwa-install-banner" class="pwa-install-banner no-print" hidden>
+        <div class="pwa-install-text">
+          <strong>📱 ホーム画面にアプリとして追加できます</strong>
+          <span>追加すると全画面表示＆ゴルフ場の圏外でもオフラインで使えます。</span>
+        </div>
+        <div class="pwa-install-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-pwa-install">インストール</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-pwa-dismiss" aria-label="閉じる">閉じる</button>
+        </div>
+      </div>
+
+      <!-- ==================== VIEW 1: SETUP ==================== -->
+      <section id="view-setup" class="view is-active" aria-labelledby="setup-heading">
+        <div class="setup-hero">
+          <div>
+            <h1 id="setup-heading" class="page-title">ラウンド設定</h1>
+            <p class="page-lead">コース名とプレーヤー（4名）を設定すると、OUT・INの各ホールParが自動でセットされます。</p>
+          </div>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="btn-start-round-top">
+              ラウンドを開始 / 続ける →
+            </button>
+          </div>
+        </div>
+
+        <div class="setup-grid">
+          <!-- Course Selection Card -->
+          <div class="card card-course">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">1. コース名・Par設定</h2>
+                <p class="card-desc">コース名を入力して候補を選ぶと、OUT（1〜9H）・IN（10〜18H）のParが自動入力されます。</p>
+              </div>
+              <span class="badge badge-gold" id="course-par-badge">PAR 72</span>
+            </div>
+
+            <div class="course-search-row">
+              <div class="autocomplete-wrap">
+                <label for="course-name-input" class="field-label">コース名</label>
+                <div class="input-with-action">
+                  <input
+                    type="text"
+                    id="course-name-input"
+                    class="text-input"
+                    placeholder="例：太平洋クラブ 御殿場、富士桜、軽井沢72、川奈、習志野..."
+                    autocomplete="off"
+                  />
+                  <button type="button" class="icon-clear-btn" id="btn-clear-course" title="クリア" aria-label="コース名をクリア">×</button>
+                </div>
+                <div id="course-dropdown" class="autocomplete-dropdown" role="listbox" hidden></div>
+              </div>
+
+              <button type="button" class="btn btn-secondary" id="btn-auto-set-course" title="入力中のコース名からParを自動セット">
+                Par自動セット
+              </button>
+            </div>
+
+            <!-- Auto-set status banner -->
+            <div id="course-status-banner" class="status-banner" hidden></div>
+
+            <!-- Quick preset & custom save toolbar -->
+            <div class="course-tools-row">
+              <div class="preset-group">
+                <span class="tools-label">標準プリセット：</span>
+                <button type="button" class="chip-btn" data-preset="72">Par 72</button>
+                <button type="button" class="chip-btn" data-preset="71">Par 71</button>
+                <button type="button" class="chip-btn" data-preset="70">Par 70</button>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-save-custom-course">
+                ＋ このコースをマイコースに保存
+              </button>
+            </div>
+
+            <!-- OUT / IN Par Grid (Interactive) -->
+            <div class="par-preview-section">
+              <div class="par-preview-hint">
+                <span>各ホールのParをタップすると <strong>3 → 4 → 5</strong> で個別調整できます</span>
+              </div>
+
+              <div class="par-half-block">
+                <div class="par-half-label">
+                  <span class="half-tag half-out">OUT</span>
+                  <span class="half-sum">計 <strong id="setup-out-par-sum">36</strong></span>
+                </div>
+                <div class="par-cells" id="setup-out-pars"></div>
+              </div>
+
+              <div class="par-half-block">
+                <div class="par-half-label">
+                  <span class="half-tag half-in">IN</span>
+                  <span class="half-sum">計 <strong id="setup-in-par-sum">36</strong></span>
+                </div>
+                <div class="par-cells" id="setup-in-pars"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Players & Round Meta Card -->
+          <div class="card card-players">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">2. プレーヤー登録（最大4名）</h2>
+                <p class="card-desc">同伴者の名前を入力してください。チェックを外すと1〜3名ラウンドにも対応します。</p>
+              </div>
+            </div>
+
+            <div class="players-list" id="setup-players-list">
+              <!-- Populated by JS -->
+            </div>
+
+            <div class="round-meta-grid">
+              <div class="field-group">
+                <label for="round-date-input" class="field-label">プレー日</label>
+                <input type="date" id="round-date-input" class="text-input" />
+              </div>
+
+              <div class="field-group">
+                <span class="field-label">スタートコース</span>
+                <div class="segmented-control" role="radiogroup" aria-label="スタートコース">
+                  <button type="button" class="seg-btn is-active" data-start-side="OUT" id="btn-start-out">
+                    OUT スタート（1H〜）
+                  </button>
+                  <button type="button" class="seg-btn" data-start-side="IN" id="btn-start-in">
+                    IN スタート（10H〜）
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="setup-cta-bar">
+              <button type="button" class="btn btn-primary btn-lg btn-block" id="btn-start-round">
+                ⛳ この内容でスコア入力を始める
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-scores">
+                現在のスコアをリセットして新規開始
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Saved Rounds History -->
+        <div class="card card-history" id="history-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">保存済みラウンド履歴</h2>
+              <p class="card-desc">過去に保存したラウンドを読み込んで確認・編集できます。</p>
+            </div>
+            <span class="badge badge-muted" id="history-count-badge">0件</span>
+          </div>
+          <div id="history-list" class="history-list">
+            <p class="empty-hint">保存されたラウンドはまだありません。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: HOLE SCORING ==================== -->
+      <section id="view-scoring" class="view" aria-labelledby="hole-heading">
+        <!-- Hole Ribbon Bar -->
+        <div class="hole-ribbon-card">
+          <div class="ribbon-top">
+            <div class="half-switch" role="tablist">
+              <button type="button" class="half-switch-btn is-active" id="tab-half-out" data-half="OUT">
+                OUT (1–9H)
+              </button>
+              <button type="button" class="half-switch-btn" id="tab-half-in" data-half="IN">
+                IN (10–18H)
+              </button>
+            </div>
+            <div class="ribbon-course-name" id="scoring-course-name">—</div>
+          </div>
+          <div class="hole-strip" id="hole-strip" role="tablist" aria-label="ホール選択"></div>
+        </div>
+
+        <!-- Active Hole Banner -->
+        <div class="hole-banner">
+          <div class="hole-banner-left">
+            <span class="hole-half-pill" id="banner-half-pill">OUT</span>
+            <h1 id="hole-heading" class="hole-title">HOLE <span id="banner-hole-num">1</span></h1>
+            <div class="hole-par-control" title="タップしてこのホールのParを変更">
+              <span class="hole-par-label">PAR</span>
+              <button type="button" class="par-cycle-btn" id="btn-banner-par" aria-label="このホールのParを変更">4</button>
+            </div>
+          </div>
+          <div class="hole-banner-right">
+            <button type="button" class="btn btn-soft btn-sm" id="btn-fill-par-all" title="未入力のプレーヤーにパー・2パットを一括入力">
+              全員パーで仮入力
+            </button>
+            <span class="hole-progress-text" id="hole-progress-text">完了 0 / 18H</span>
+          </div>
+        </div>
+
+        <!-- 4-Player Scoring Cards -->
+        <div class="scoring-players-grid" id="scoring-players-grid">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Sticky Bottom Hole Navigation -->
+        <div class="hole-footer-nav">
+          <button type="button" class="btn btn-secondary" id="btn-prev-hole">← 前のホール</button>
+          <div class="hole-footer-center">
+            <span id="footer-hole-indicator">1 / 18 ホール</span>
+            <button type="button" class="link-btn" id="btn-jump-scorecard">スコアカードを見る</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-next-hole">次のホール →</button>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: SCORECARD & STATS ==================== -->
+      <section id="view-scorecard" class="view" aria-labelledby="scorecard-heading">
+        <div class="scorecard-top-bar">
+          <div>
+            <h1 id="scorecard-heading" class="page-title">スコアカード</h1>
+            <p class="page-lead" id="sc-meta-line">—</p>
+          </div>
+          <div class="scorecard-actions no-print">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-save-history">💾 履歴に保存</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-summary">📋 結果コピー</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-export-csv">⬇ CSV出力</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-print-card">🖨 印刷</button>
+          </div>
+        </div>
+
+        <!-- Player Summary / Leaderboard Cards -->
+        <div class="stats-toolbar no-print">
+          <h2 class="section-subtitle">プレーヤー別スタッツ</h2>
+          <div class="sort-toggle">
+            <button type="button" class="chip-btn is-active" data-sort="order" id="btn-sort-order">登録順</button>
+            <button type="button" class="chip-btn" data-sort="rank" id="btn-sort-rank">順位順</button>
+          </div>
+        </div>
+        <div class="player-stats-grid" id="player-stats-grid"></div>
+
+        <!-- Classic Scorecard Tables (OUT & IN) -->
+        <div class="card card-scorecard-table">
+          <div class="card-header scorecard-table-header">
+            <div>
+              <h2 class="card-title">ホール別スコアカード</h2>
+              <p class="card-desc no-print">ホール番号をクリックすると、そのホールの入力画面へ移動して編集できます。</p>
+            </div>
+            <div class="table-display-toggles no-print">
+              <label class="toggle-check">
+                <input type="checkbox" id="toggle-show-putts" checked />
+                <span>パット</span>
+              </label>
+              <label class="toggle-check">
+                <input type="checkbox" id="toggle-show-fw-gir" checked />
+                <span>FW・パーオン</span>
+              </label>
+              <label class="toggle-check">
+                <input type="checkbox" id="toggle-show-penalties" />
+                <span>OB・バンカー</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Legend -->
+          <div class="score-legend">
+            <span class="legend-item"><span class="sym sym-eagle">◎</span> イーグル以上</span>
+            <span class="legend-item"><span class="sym sym-birdie">○</span> バーディ</span>
+            <span class="legend-item"><span class="sym sym-par">−</span> パー</span>
+            <span class="legend-item"><span class="sym sym-bogey">△</span> ボギー</span>
+            <span class="legend-item"><span class="sym sym-double">□</span> ダブルボギー</span>
+            <span class="legend-item"><span class="legend-fw-ok">FW○</span> キープ</span>
+            <span class="legend-item"><span class="legend-gir-ok">ON</span> パーオン</span>
+          </div>
+
+          <div class="scorecard-table-wrap" id="scorecard-out-wrap"></div>
+          <div class="scorecard-table-wrap" id="scorecard-in-wrap"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script defer src="js/courses.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
